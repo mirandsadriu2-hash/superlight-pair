@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace SuperlightPair
 {
-    class DeviceItem { public string Id, Title, Detail; public Color Dot; }
+    class DeviceItem { public string Id; public Txt Title, Detail; public Color Dot; }
 
     /// <summary>One device on the board. Click it, or press Space or Enter, to choose it.</summary>
     class DeviceCard : Control
@@ -18,14 +18,14 @@ namespace SuperlightPair
             get { return item; }
             set
             {
-                bool same = item != null && item.Id == value.Id && item.Title == value.Title && item.Detail == value.Detail && item.Dot == value.Dot;
+                bool same = item != null && item.Id == value.Id && item.Title.En == value.Title.En && item.Detail.En == value.Detail.En && item.Dot == value.Dot;
                 item = value;
                 if (same) return;
                 TabStop = item.Id != null; Cursor = item.Id != null ? Cursors.Hand : Cursors.Default; Describe(); Invalidate();
             }
         }
         public bool Chosen { get { return chosen; } set { if (chosen == value) return; chosen = value; Describe(); Invalidate(); } }
-        void Describe() { if (item != null) AccessibleName = item.Title + ": " + item.Detail + (chosen ? " (i zgjedhur)" : ""); }
+        internal void Describe() { if (item != null) AccessibleName = (item.Title + ": " + item.Detail + (chosen ? new Txt(" (chosen)", " (i zgjedhur)") : "")).ToString(); }
         protected override void OnMouseDown(MouseEventArgs e) { if (item.Id != null) Focus(); base.OnMouseDown(e); }
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) { OnClick(EventArgs.Empty); e.Handled = true; } base.OnKeyDown(e); }
         protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
@@ -47,8 +47,8 @@ namespace SuperlightPair
                 right = pad * 2;
             }
             using (var bold = new Font(Font, FontStyle.Bold))
-                TextRenderer.DrawText(g, item.Title, bold, new Rectangle(x, 0, Width - x - right, h / 2 + 1), Theme.Text, TextFormatFlags.Left | TextFormatFlags.Bottom | TextFormatFlags.EndEllipsis);
-            TextRenderer.DrawText(g, item.Detail, Font, new Rectangle(x, h / 2 + 1, Width - x - right, h / 2 - 1), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, item.Title.ToString(), bold, new Rectangle(x, 0, Width - x - right, h / 2 + 1), Theme.Text, TextFormatFlags.Left | TextFormatFlags.Bottom | TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(g, item.Detail.ToString(), Font, new Rectangle(x, h / 2 + 1, Width - x - right, h / 2 - 1), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.EndEllipsis);
         }
     }
 
@@ -67,6 +67,7 @@ namespace SuperlightPair
         static extern int SetWindowTheme(IntPtr window, string app, string ids);
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); SetWindowTheme(Handle, "DarkMode_Explorer", null); } // dark scroll bar
 
+        public void Retext() { foreach (DeviceCard c in cards) c.Describe(); Invalidate(true); }
         public string Chosen { get { return chosen; } }
         public DeviceItem ChosenItem { get { DeviceCard c = cards.Find(delegate(DeviceCard x) { return chosen != null && x.Item.Id == chosen; }); return c == null ? null : c.Item; } }
 
@@ -78,7 +79,7 @@ namespace SuperlightPair
 
         void Mark(string id) { chosen = id; foreach (DeviceCard c in cards) c.Chosen = id != null && c.Item.Id == id; }
 
-        public void SetItems(List<DeviceItem> items, string emptyTitle, string emptyDetail)
+        public void SetItems(List<DeviceItem> items, Txt emptyTitle, Txt emptyDetail)
         {
             int count = items.Count;
             if (count == 0) items = new List<DeviceItem> { new DeviceItem { Title = emptyTitle, Detail = emptyDetail, Dot = Theme.Muted } };
@@ -103,7 +104,7 @@ namespace SuperlightPair
             else Mark(present && !automatic ? chosen : null);
         }
 
-        public void SetDetail(string id, string detail, Color dot)
+        public void SetDetail(string id, Txt detail, Color dot)
         {
             foreach (DeviceCard c in cards) if (c.Item.Id == id) c.Item = new DeviceItem { Id = id, Title = c.Item.Title, Detail = detail, Dot = dot };
         }

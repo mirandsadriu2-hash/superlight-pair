@@ -76,7 +76,7 @@ namespace SuperlightPair
         {
             var found = new List<Slot>();
             int count = Count();
-            if (count < 0) throw new InvalidOperationException("Dongle-i s'po përgjigjet.");
+            if (count < 0) throw new AppError("The dongle is not responding.", "Dongle-i s'po përgjigjet.");
             if (count == 0) return found;
             for (int n = 1; n <= SlotCount; n++)
             {
@@ -95,7 +95,7 @@ namespace SuperlightPair
                 });
             }
             if (found.Count != count)
-                throw new InvalidOperationException("Dongle-i thotë " + count + " pajisje, por u lexuan " + found.Count + ". Provo prapë.");
+                throw new AppError("The dongle reports " + count + " devices, but " + found.Count + " could be read. Try again.", "Dongle-i thotë " + count + " pajisje, por u lexuan " + found.Count + ". Provo prapë.");
             return found;
         }
 

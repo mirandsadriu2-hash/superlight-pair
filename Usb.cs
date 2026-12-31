@@ -133,7 +133,7 @@ namespace SuperlightPair
         {
             string[] pair;
             if (!Channels(pid).TryGetValue(id, out pair) || pair[0] == null || pair[1] == null)
-                throw new InvalidOperationException("Dongle-i i zgjedhur s'është më në PC. Fute dhe provo prapë.");
+                throw new AppError("The chosen dongle is no longer connected. Plug it in and try again.", "Dongle-i i zgjedhur s'është më në PC. Fute dhe provo prapë.");
             return new HidTransport(pair[0], pair[1]);
         }
     }
@@ -154,10 +154,12 @@ namespace SuperlightPair
             Listen(longPipe, 20);
         }
 
+        static AppError OpenFailed(int code) { return new AppError("Cannot open the dongle (error " + code + ").", "S'mund ta hap dongle-in (gabimi " + code + ")."); }
+
         static FileStream Open(string path, int size)
         {
             SafeFileHandle h = Usb.CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero);
-            if (h.IsInvalid) throw new IOException("S'mund ta hap dongle-in (gabimi " + Marshal.GetLastWin32Error() + ").");
+            if (h.IsInvalid) throw OpenFailed(Marshal.GetLastWin32Error());
             return new FileStream(h, FileAccess.ReadWrite, size, true);
         }
 
@@ -183,7 +185,7 @@ namespace SuperlightPair
 
         public void Send(byte[] report)
         {
-            if (failure != null) throw new IOException("U humb lidhja me dongle-in: " + failure);
+            if (failure != null) throw new AppError("Lost contact with the dongle: " + failure, "U humb lidhja me dongle-in: " + failure);
             shortPipe.Write(report, 0, report.Length);
             shortPipe.Flush();
         }
@@ -192,7 +194,7 @@ namespace SuperlightPair
         {
             byte[] report;
             if (inbox.TryTake(out report, milliseconds)) return report;
-            if (failure != null) throw new IOException("U humb lidhja me dongle-in: " + failure);
+            if (failure != null) throw new AppError("Lost contact with the dongle: " + failure, "U humb lidhja me dongle-in: " + failure);
             return null;
         }
 

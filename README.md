@@ -1,43 +1,49 @@
+**English** | [Shqip](README.sq.md)
+
 <img src="logo.png" width="96" alt="">
 
 # Superlight Pair
 
-Lidh një Logitech PRO X Superlight (gjenerata e parë) me një dongle LIGHTSPEED `C547`, pa G HUB.
+Pairs a Logitech PRO X Superlight (first generation) with a LIGHTSPEED `C547` dongle, without G HUB.
 
-![Dritarja e programit](docs/board.png)
+[**Download the latest version**](https://github.com/mirandsadriu2-hash/superlight-pair/releases/latest)
 
-Program jozyrtar. S'ka lidhje me Logitech.
+![The program window](docs/board.png)
 
-## Përdorimi
+Unofficial program, not affiliated with Logitech.
 
-1. Fute dongle-in dhe lidhe mausin me kabllo.
-2. Mbylle G HUB nga ikona afër orës (Quit), nëse është i hapur.
-3. Hape `Superlight-Pair.exe`, shtyp **LIDH** dhe përcilli hapat në ekran. Me tastierë punon me Tab dhe Enter.
+## How to use it
 
-Nëse dongle-i ka një maus të ruajtur, programi të pyet para se me e fshi. Fshirja s'kthehet mbrapsht: ai maus duhet me u lidhë prapë.
+1. Plug the dongle into the PC and connect the mouse with its cable.
+2. If G HUB is open, close it with Quit from its icon near the clock.
+3. Open `Superlight-Pair.exe`, press **PAIR** and follow the steps on screen. With a keyboard, use Tab and Enter.
 
-## Kur ka më shumë se një
+If the dongle already has a mouse stored, the program asks before deleting it. This cannot be undone: that mouse would have to be paired again.
 
-Dongle-at dalin majtas, mausat me kabllo djathtas. Kliko njërin nga secila listë; me tastierë përdor Tab dhe Space. Nëse ka vetëm një, zgjidhet vetë.
+The **Shqip / English** button at the top right changes the language. The program remembers your choice.
 
-Për me e ditë cili dongle është cili, hiqe njërin nga PC-ja: zhduket nga lista.
+## With more than one device
 
-## Me e hequr lidhjen
+Dongles are listed on the left, mice on a cable on the right. Click one in each list; with a keyboard, use Tab and Space. If there is only one, it is chosen for you.
 
-Shtyp **Hiqe lidhjen** dhe konfirmo. S'duhet kabllo, por G HUB duhet me qenë i mbyllur. Pas kësaj mausi punon vetëm me kabllo, derisa ta lidhësh prapë.
+To tell dongles apart, unplug one from the PC: it disappears from the list.
 
-## Regjistri (log)
+## Removing a pairing
 
-Programi shkruan `superlight-pair.log` pranë vetes: veprimet, gjendjen, mesazhet e dongle-it gjatë lidhjes dhe gabimet. Përmban numrat serikë të mausave dhe mbetet vetëm në këtë PC. Kur kalon 512 KB, fillon skedar të ri dhe e ruan një të vjetër (`.old`).
+Press **Remove pairing** and confirm. No cable is needed, but G HUB must be closed. After that the mouse works only with a cable, until you pair it again.
 
-Dongle-i lexohet kur hapet programi, kur ndryshon diçka në USB, kur hapet ose mbyllet G HUB dhe gjatë veprimeve tua. Përndryshe programi s'e prek.
+## Log
 
-## Kufijtë
+The program writes `superlight-pair.log` next to itself: actions, device state, dongle messages while pairing, and errors. It contains the serial numbers of your mice and stays on your PC. At 512 KB it starts a new file and keeps one old one (`.old`).
 
-- Vetëm dongle `C547` dhe maus `C094`.
-- Lidhja dhe heqja e lidhjes janë provu me një dongle dhe një maus të vërtetë. Disa dongle njëkohësisht janë provu vetëm me simulim.
-- S'e ndryshon firmware-in.
+The dongle is read when the program opens, when something changes on USB, when G HUB opens or closes, and when you do something. Otherwise the program leaves it alone.
 
-## Ndërtimi
+## Limits
 
-`build.ps1` e ndërton programin me kompajllerin që vjen me Windows dhe i nis testet.
+- Only `C547` dongles and `C094` mice.
+- Pairing and removing a pairing were tested with one real dongle and one real mouse. Several dongles at once were tested only in simulation.
+- It does not change the firmware.
+
+## Building
+
+`build.ps1` builds the program with the compiler that comes with Windows and runs the tests.

@@ -44,7 +44,35 @@ namespace SuperlightPair
             while (c.ElapsedMilliseconds < limit) { Application.DoEvents(); if (done()) return true; Thread.Sleep(10); }
             return false;
         }
-        static void Shot(Form f, string dir, string name)
+        static readonly List<string> untranslated = new List<string>();
+        static int screens;
+
+        static void Texts(Control parent, List<string> found)
+        {
+            foreach (Control c in parent.Controls)
+            {
+                var card = c as DeviceCard;
+                if (card != null) { found.Add(card.Item.Title.ToString()); found.Add(card.Item.Detail.ToString()); found.Add(card.AccessibleName); }
+                else if (c.Text != "") found.Add(c.Text);
+                Texts(c, found);
+            }
+        }
+
+        /// <summary>Saves the screen in both languages and notes anything left in the wrong one.</summary>
+        static void Shot(HiddenForm f, string dir, string name)
+        {
+            screens++;
+            var english = new List<string>(); Texts(f, english); string message = f.MessageText, button = f.Main.Text;
+            foreach (string s in english) if (s != "Shqip" && s.IndexOfAny("ëËçÇ".ToCharArray()) >= 0) untranslated.Add(name + ": " + s);
+            Save(f, dir, name);
+            f.LanguageButton.PerformClick();
+            if (f.MessageText == message || f.Main.Text == button || f.LanguageButton.Text != "English") untranslated.Add(name + " (sq): " + f.MessageText);
+            Save(f, dir, name + "-sq");
+            f.LanguageButton.PerformClick();
+            if (f.MessageText.Split('\n')[0] != message.Split('\n')[0] || f.Main.Text != button) untranslated.Add(name + " (back): " + f.MessageText);
+        }
+
+        static void Save(Form f, string dir, string name)
         {
             Application.DoEvents();
             using (var b = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(b, new Rectangle(0, 0, f.Width, f.Height)); b.Save(Path.Combine(dir, name + ".png"), ImageFormat.Png); }
@@ -61,7 +89,7 @@ namespace SuperlightPair
                 f.Show();
                 check("window: blocks while G HUB is open", Wait(delegate { return f.MessageText.StartsWith("G HUB"); }) && !f.Main.Enabled);
                 m.GHub = false; m.Cabled = null;
-                check("window: asks for the cable", Wait(delegate { return f.MessageText.StartsWith("Lidhe me kabllo"); }) && !f.Main.Enabled);
+                check("window: asks for the cable", Wait(delegate { return f.MessageText.StartsWith("Plug in the mouse"); }) && !f.Main.Enabled);
                 m.Cabled = Mine;
                 check("window: ready", Wait(delegate { return f.Main.Enabled; }));
                 Shot(f, dir, "1-ready");
@@ -73,26 +101,26 @@ namespace SuperlightPair
                 check("usb: a burst of changes is read once or twice", m.Dongle.Sent > sent && m.Dongle.Sent <= sent + 14);
 
                 f.Main.PerformClick();
-                check("window: asks before deleting", Wait(delegate { return f.Main.Text.StartsWith("Fshije"); }) && f.WarningVisible && m.Dongle.Unpairs == 0);
+                check("window: asks before deleting", Wait(delegate { return f.Main.Text.StartsWith("Delete"); }) && f.WarningVisible && m.Dongle.Unpairs == 0);
                 Shot(f, dir, "2-confirm");
                 f.Second.PerformClick();
                 check("window: cancel deletes nothing", Wait(delegate { return !f.Busy; }) && m.Dongle.Unpairs == 0 && m.Dongle.Slots[0].Serial == Old);
 
                 Wait(delegate { return f.Main.Enabled; }); f.Main.PerformClick();
-                Wait(delegate { return f.Main.Text.StartsWith("Fshije"); }); f.Main.PerformClick();
-                check("window: waits for unplug", Wait(delegate { return f.MessageText.StartsWith("Fike mausin"); }) && m.Dongle.Opens == 0);
+                Wait(delegate { return f.Main.Text.StartsWith("Delete"); }); f.Main.PerformClick();
+                check("window: waits for unplug", Wait(delegate { return f.MessageText.StartsWith("Switch the mouse off"); }) && m.Dongle.Opens == 0);
                 Shot(f, dir, "3-unplug");
                 m.Cabled = null;
-                check("window: opens dongle after unplug", Wait(delegate { return f.MessageText.StartsWith("Dongle-i është i hapur"); }));
+                check("window: opens dongle after unplug", Wait(delegate { return f.MessageText.StartsWith("The dongle is open"); }));
                 Shot(f, dir, "4-turn-on");
                 m.Dongle.Late = new FakeDongle.Dev { Serial = Mine, Kind = 2, Name = "PRO X" };
-                check("window: reports success", Wait(delegate { return f.MessageText.StartsWith("U lidh!"); }) && m.Dongle.Unpairs == 1);
-                check("window: success stays visible", Wait(delegate { return f.DongleText.Contains(Mine); }) && f.MessageText.StartsWith("U lidh!"));
+                check("window: reports success", Wait(delegate { return f.MessageText.StartsWith("Paired!"); }) && m.Dongle.Unpairs == 1);
+                check("window: success stays visible", Wait(delegate { return f.DongleText.Contains(Mine); }) && f.MessageText.StartsWith("Paired!"));
                 Shot(f, dir, "5-done");
                 m.Cabled = Mine;
-                check("window: knows it is already paired", Wait(delegate { return f.Main.Text == "LIDHE PRAPË" && f.Main.Enabled; }));
+                check("window: knows it is already paired", Wait(delegate { return f.Main.Text == "PAIR AGAIN" && f.Main.Enabled; }));
                 m.NoDongle = true;
-                check("window: reports missing dongle", Wait(delegate { return f.MessageText.StartsWith("S'e gjeta"); }) && !f.Main.Enabled);
+                check("window: reports missing dongle", Wait(delegate { return f.MessageText.StartsWith("No LIGHTSPEED"); }) && !f.Main.Enabled);
             }
 
             var x = new FakeMachine { GHub = true };
@@ -105,23 +133,23 @@ namespace SuperlightPair
                 x.GHub = false;
                 check("unpair: available without a cable", Wait(delegate { return f.Remove.Enabled; }) && !f.Main.Enabled);
                 f.Remove.PerformClick();
-                check("unpair: warns first, cancel has focus", Wait(delegate { return f.MessageText.StartsWith("Don me ia hequr"); }) && f.WarningVisible && f.ActiveControl == f.Second && x.Dongle.Unpairs == 0);
+                check("unpair: warns first, cancel has focus", Wait(delegate { return f.MessageText.StartsWith("Remove the pairing"); }) && f.WarningVisible && f.ActiveControl == f.Second && x.Dongle.Unpairs == 0);
                 Shot(f, dir, "6-unpair-confirm");
                 f.Second.PerformClick();
                 check("unpair: cancel keeps the mouse", Wait(delegate { return f.Remove.Enabled; }) && !f.WarningVisible && x.Dongle.Unpairs == 0 && x.Dongle.Slots[0].Serial == Mine);
 
-                f.Remove.PerformClick(); Wait(delegate { return f.MessageText.StartsWith("Don me ia hequr"); });
+                f.Remove.PerformClick(); Wait(delegate { return f.MessageText.StartsWith("Remove the pairing"); });
                 x.Dongle.Slots[0] = new FakeDongle.Dev { Serial = Old, Kind = 2, Name = "PRO X" };
                 f.Main.PerformClick();
-                check("unpair: refuses if the mouse changed meanwhile", Wait(delegate { return f.MessageText.Contains("s'e konfirmoi"); }) && x.Dongle.Unpairs == 0);
+                check("unpair: refuses if the mouse changed meanwhile", Wait(delegate { return f.MessageText.Contains("did not confirm"); }) && x.Dongle.Unpairs == 0);
 
                 Wait(delegate { return f.Remove.Enabled; }); f.Remove.PerformClick();
                 Wait(delegate { return f.MessageText.Contains(Old); }); f.Main.PerformClick();
-                check("unpair: removes only the mouse", Wait(delegate { return f.MessageText.StartsWith("Lidhja u hoq"); }) && x.Dongle.Unpairs == 1 && x.Dongle.Slots[0] == null && x.Dongle.Slots[1].Serial == "11223344");
-                check("unpair: nothing left to remove", Wait(delegate { return f.DongleText.StartsWith("I lirë"); }) && !f.Remove.Enabled && f.MessageText.StartsWith("Lidhja u hoq"));
+                check("unpair: removes only the mouse", Wait(delegate { return f.MessageText.StartsWith("Pairing removed"); }) && x.Dongle.Unpairs == 1 && x.Dongle.Slots[0] == null && x.Dongle.Slots[1].Serial == "11223344");
+                check("unpair: nothing left to remove", Wait(delegate { return f.DongleText.StartsWith("Free"); }) && !f.Remove.Enabled && f.MessageText.StartsWith("Pairing removed"));
                 Shot(f, dir, "7-unpaired");
                 x.Cabled = Mine;
-                check("unpair: can pair again", Wait(delegate { return f.Main.Enabled && f.MessageText.StartsWith("Gati"); }));
+                check("unpair: can pair again", Wait(delegate { return f.Main.Enabled && f.MessageText.StartsWith("Ready"); }));
             }
 
             var b = new FakeMachine { Cabled = Mine };
@@ -131,28 +159,28 @@ namespace SuperlightPair
                 f.Show();
                 check("board: chooses a lone dongle and mouse", Wait(delegate { return f.Main.Enabled; }) && f.DongleList.Chosen == "A" && f.MouseList.Chosen == Mine && f.ActiveControl == f.Main && f.Icon.Width >= 32);
                 b.Ids = "A,B"; b.Cabled = Mine + "," + Old;
-                check("board: chooses nothing by itself when there are several", Wait(delegate { return f.MessageText.StartsWith("Zgjidh dongle-in"); }) && f.DongleList.Chosen == null && f.MouseList.Chosen == null && !f.Main.Enabled && !f.Remove.Enabled);
+                check("board: chooses nothing by itself when there are several", Wait(delegate { return f.MessageText.StartsWith("Choose the dongle"); }) && f.DongleList.Chosen == null && f.MouseList.Chosen == null && !f.Main.Enabled && !f.Remove.Enabled);
                 Shot(f, dir, "8-board");
                 f.DongleList.Choose("B");
-                check("board: a free dongle has nothing to remove", !f.Remove.Enabled && !f.Main.Enabled && f.MessageText.StartsWith("Zgjidh mausin"));
+                check("board: a free dongle has nothing to remove", !f.Remove.Enabled && !f.Main.Enabled && f.MessageText.StartsWith("Choose the mouse"));
                 f.MouseList.Choose(Mine);
                 check("board: ready after both choices", f.Main.Enabled && f.MessageText.Contains(Mine) && f.MessageText.Contains("Dongle 2"));
                 Shot(f, dir, "9-board-chosen");
 
-                f.Main.PerformClick(); Wait(delegate { return f.MessageText.StartsWith("Fike mausin"); });
+                f.Main.PerformClick(); Wait(delegate { return f.MessageText.StartsWith("Switch the mouse off"); });
                 f.DongleList.Choose("A");
                 check("board: choice is locked while pairing", f.DongleList.Chosen == "B");
-                b.Cabled = Old; Wait(delegate { return f.MessageText.StartsWith("Dongle-i është i hapur"); });
+                b.Cabled = Old; Wait(delegate { return f.MessageText.StartsWith("The dongle is open"); });
                 b.Second.Late = new FakeDongle.Dev { Serial = Mine, Kind = 2, Name = "PRO X" };
-                check("board: pairs only the chosen dongle", Wait(delegate { return f.MessageText.StartsWith("U lidh!"); }) && b.Second.Slots[0].Serial == Mine && b.Dongle.Slots[0].Serial == Old && b.Dongle.Opens == 0 && b.Dongle.Unpairs == 0);
+                check("board: pairs only the chosen dongle", Wait(delegate { return f.MessageText.StartsWith("Paired!"); }) && b.Second.Slots[0].Serial == Mine && b.Dongle.Slots[0].Serial == Old && b.Dongle.Opens == 0 && b.Dongle.Unpairs == 0);
 
                 Wait(delegate { return !f.Busy && f.Remove.Enabled; }); f.DongleList.Choose("A"); f.Remove.PerformClick();
                 check("board: warning names the dongle", Wait(delegate { return f.WarningVisible; }) && f.MessageText.Contains("Dongle 1") && f.MessageText.Contains(Old));
                 f.Main.PerformClick();
-                check("board: removes only from the chosen dongle", Wait(delegate { return f.MessageText.StartsWith("Lidhja u hoq"); }) && b.Dongle.Slots[0] == null && b.Second.Slots[0].Serial == Mine && b.Second.Unpairs == 0);
+                check("board: removes only from the chosen dongle", Wait(delegate { return f.MessageText.StartsWith("Pairing removed"); }) && b.Dongle.Slots[0] == null && b.Second.Slots[0].Serial == Mine && b.Second.Unpairs == 0);
 
-                Wait(delegate { return !f.Busy && f.DongleText == "I lirë"; }); b.Dongle.HideSlotInfo = true; b.Dongle.Slots[0] = new FakeDongle.Dev { Serial = Old, Kind = 2, Name = "PRO X" }; b.Plug();
-                check("board: one bad dongle does not block the other", Wait(delegate { return f.DongleText == "S'po përgjigjet"; }) && !f.Remove.Enabled);
+                Wait(delegate { return !f.Busy && f.DongleText == "Free"; }); b.Dongle.HideSlotInfo = true; b.Dongle.Slots[0] = new FakeDongle.Dev { Serial = Old, Kind = 2, Name = "PRO X" }; b.Plug();
+                check("board: one bad dongle does not block the other", Wait(delegate { return f.DongleText == "Not responding"; }) && !f.Remove.Enabled);
                 int before = b.Dongle.Sent; Wait(delegate { return false; }, 1500); int after = b.Dongle.Sent; Wait(delegate { return false; }, 500);
                 check("usb: stops retrying a bad dongle", b.Dongle.Sent == after);
                 b.Dongle.HideSlotInfo = false; b.Plug(); check("usb: recovers on the next change", Wait(delegate { return f.DongleText.Contains(Old); }));
@@ -168,14 +196,20 @@ namespace SuperlightPair
             using (var f = new HiddenForm(c))
             {
                 f.Show(); Wait(delegate { return f.Main.Enabled; }); f.Main.PerformClick();
-                Wait(delegate { return f.MessageText.StartsWith("Fike mausin"); }); c.Cabled = null;
-                Wait(delegate { return f.MessageText.StartsWith("Dongle-i është i hapur"); });
+                Wait(delegate { return f.MessageText.StartsWith("Switch the mouse off"); }); c.Cabled = null;
+                Wait(delegate { return f.MessageText.StartsWith("The dongle is open"); });
                 f.Close();
                 check("window: closing mid-pairing closes the dongle first", Wait(delegate { return !f.Visible; }) && !c.Dongle.Open);
             }
 
+            foreach (string s in untranslated) Console.WriteLine("      " + s);
+            check("language: every screen works in English and Albanian", untranslated.Count == 0 && screens == 10);
+            Language.Albanian = true; Language.Save(Path.Combine(dir, "missing-folder"), dir); Language.Albanian = false; Language.Load(dir);
+            bool kept = Language.Albanian; Language.Albanian = false; Language.Save(dir); Language.Albanian = true; Language.Load(dir);
+            check("language: the choice is remembered", kept && !Language.Albanian);
+
             string text = File.ReadAllText(log);
-            check("log: records actions and results", text.Contains("asked to pair " + Mine) && text.Contains("confirmed: delete " + Old) && text.Contains("result: U lidh!") && text.Contains("cable removed"));
+            check("log: records actions and results", text.Contains("asked to pair " + Mine) && text.Contains("confirmed: delete " + Old) && text.Contains("result: Paired!") && text.Contains("cable removed"));
             check("log: records dongle messages", text.Contains("tx 10-FF-80-B2-01") && text.Contains("rx 10-FF-80-B2"));
             check("log: records a failed read", text.Contains("read failed, dongle A"));
             check("log: stays small when nothing changes", new FileInfo(log).Length < 60000);

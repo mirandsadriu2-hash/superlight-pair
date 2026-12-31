@@ -25,7 +25,8 @@ namespace SuperlightPair
     class WarningBox : Control
     {
         public WarningBox() { DoubleBuffered = true; TabStop = false; AccessibleRole = AccessibleRole.Alert; }
-        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); AccessibleName = "Kujdes! " + Text; Invalidate(); }
+        static readonly Txt Title = new Txt("Warning!", "Kujdes!");
+        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); AccessibleName = Title.ToString() + " " + Text; Invalidate(); }
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -37,7 +38,7 @@ namespace SuperlightPair
             float cx = pad + icon / 2f, w = icon / 9f;
             using (var b = new SolidBrush(Color.FromArgb(48, 40, 22))) { g.FillRectangle(b, cx - w / 2, pad + icon * 0.3f, w, icon * 0.32f); g.FillEllipse(b, cx - w / 2, pad + icon * 0.68f, w, w); }
             using (var title = new Font("Segoe UI Semibold", 15f))
-                TextRenderer.DrawText(g, "Kujdes!", title, new Rectangle(pad * 2 + icon, pad, Width - pad * 3 - icon, icon), Theme.Warn, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+                TextRenderer.DrawText(g, Title.ToString(), title, new Rectangle(pad * 2 + icon, pad, Width - pad * 3 - icon, icon), Theme.Warn, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             TextRenderer.DrawText(g, Text, Font, new Rectangle(pad, pad * 2 + icon, Width - pad * 2, Height - pad * 3 - icon), Theme.Text, TextFormatFlags.Left | TextFormatFlags.WordBreak);
         }
     }
