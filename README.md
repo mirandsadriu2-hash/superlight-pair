@@ -8,7 +8,7 @@ Pairs a Logitech PRO X Superlight (first generation) with a LIGHTSPEED `C547` do
 
 [**Download the latest version**](https://github.com/mirandsadriu2-hash/superlight-pair/releases/latest)
 
-![The program window](docs/board.png)
+![The program window](docs/board-en.png)
 
 Unofficial program, not affiliated with Logitech.
 
